@@ -10,6 +10,7 @@ on:
 
 env:
   RENDER_SERVICE_ID: srv-dc25uvtg1s2s7392lnig
+  SERVICE_URL: https://rps-api-nrwa.onrender.com
 
 jobs:
   test:
@@ -62,3 +63,28 @@ jobs:
           done
           echo "Timed out waiting for deploy" >&2
           exit 1
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke test the live web page
+        run: npm run test:e2e
+        env:
+          BASE_URL: ${{ env.SERVICE_URL }}
+      - name: Upload report with traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
