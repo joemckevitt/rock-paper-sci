@@ -75,17 +75,33 @@ The score lives in memory, so it resets when the server restarts.
 Free services sleep after 15 minutes without traffic and take about a minute
 to wake. The score resets when that happens.
 
+### Smoke test
+
+`e2e/smoke.e2e.ts` uses [Playwright](https://playwright.dev) to open the web
+page at phone size and check that a player can play a round. It checks that
+the score loads, that a round shows a result and updates the score, that Reset
+asks for confirmation, and that there are no console errors (including content
+security policy violations).
+
+    npx playwright install chromium   # once
+    npm run test:e2e                  # against https://rps-api-nrwa.onrender.com
+    BASE_URL=http://localhost:3000 npm run test:e2e   # against npm run dev
+
+The scoreboard is shared with real players, so the smoke test plays one round
+(adding 1 to "played") and cancels the reset instead of confirming it.
+
 ### Deploy on merge to main
 
 `.github/workflows/deploy.yml` typechecks, builds and tests every pull request
-and every push to `main`. On `main` it then deploys that commit to Render and
-waits for it to go live.
+and every push to `main`. On `main` it then deploys that commit to Render,
+waits for it to go live, and runs the smoke test against the live site.
 
 `main` is protected: changes must go through a pull request, and the `test`
 job must pass before it can merge. This applies to admins too, and force
-pushes and deleting `main` are blocked. It needs a Render
-API key (Account Settings > API Keys) stored as the `RENDER_API_KEY` repo
-secret:
+pushes and deleting `main` are blocked.
+
+The deploy needs a Render API key (Account Settings > API Keys) stored as the
+`RENDER_API_KEY` repo secret:
 
     gh secret set RENDER_API_KEY
 

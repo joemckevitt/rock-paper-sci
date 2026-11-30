@@ -13,6 +13,7 @@ npx vitest run src/app.test.ts          # one file
 npx vitest run -t "rejects a bad move"  # one test by name
 npm run build                           # tsc -p tsconfig.build.json -> dist/ (excludes *.test.ts)
 npm run typecheck                       # tsc --noEmit, includes tests
+npm run test:e2e                        # Playwright smoke test vs the Render deploy (BASE_URL overrides)
 npm run deploy                          # deploy current pushed commit to Render (see Deployment)
 ```
 
@@ -34,7 +35,8 @@ There is no linter or formatter configured.
 
 Hosted on Render as the free Docker web service `rps-api` (`srv-dc25uvtg1s2s7392lnig`, https://rps-api-nrwa.onrender.com), managed by the `render.yaml` Blueprint. Render's own auto-deploy is off; deploys happen two ways:
 
-- `.github/workflows/deploy.yml` runs typecheck, build and test on every PR and push to `main`; on `main` only, it then deploys that commit through the Render API (`RENDER_API_KEY` repo secret) and polls until it is live.
+- `.github/workflows/deploy.yml` runs typecheck, build and test on every PR and push to `main`; on `main` only, it then deploys that commit through the Render API (`RENDER_API_KEY` repo secret) and polls until it is live, then the `smoke` job runs `e2e/smoke.e2e.ts` against the live URL.
+- The smoke test (`*.e2e.ts`, Playwright, phone viewport) is kept out of vitest by its file name. It hits production's shared scoreboard, so it must stay non-destructive: one round at most and never confirm a reset.
 - `npm run deploy` (`scripts/deploy.sh`) deploys the current commit with the Render CLI. It needs `RENDER_SERVICE_ID` in `.env` and refuses to run with uncommitted or unpushed changes, because Render builds from GitHub.
 
 The score is in memory, so it resets on every deploy and whenever the free instance sleeps.
